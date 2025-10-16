@@ -80,8 +80,8 @@
       arr.forEach((val, i) => {
         const barHeight = (val / maxVal) * 90;
         const bar = document.createElement("div");
-        bar.className = bar w-10 relative flex flex-col items-center justify-end ${highlight.includes(i) ? 'highlight' : ''};
-        bar.style.height = ${barHeight}%;
+        bar.className = `bar w-10 relative flex flex-col items-center justify-end ${highlight.includes(i) ? 'highlight' : ''}`;
+        bar.style.height = `${barHeight}%`;
         bar.innerHTML = `
           <span class="absolute -top-6 text-sm text-white font-semibold">${val}</span>
           <span class="absolute -bottom-6 text-xs text-gray-400">${i}</span>
