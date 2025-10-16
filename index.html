@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorting Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background: #0f0f1a;
+    }
+    .bar {
+      transition: all 0.5s ease;
+      border-radius: 4px 4px 0 0;
+      box-shadow: 0 0 10px #8b5cf6;
+    }
+    .bar.highlight {
+      box-shadow: 0 0 15px #facc15;
+      background: linear-gradient(to top, #fbbf24, #fcd34d);
+    }
+    input, select, button {
+      backdrop-filter: blur(10px);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    input::placeholder {
+      color: rgba(255,255,255,0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-8">
+
+  <h1 class="text-4xl font-extrabold text-purple-400 mb-6">Sorting Visualizer</h1>
+
+  <!-- Input Section -->
+  <div class="flex flex-wrap items-center justify-center gap-4 mb-6 w-full max-w-4xl">
+    <input id="arrayInput" type="text" placeholder="Enter numbers (e.g. 10,5,30,15)" 
+      class="px-4 py-2 rounded-lg w-80 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+    
+    <select id="algorithm" class="px-4 py-2 rounded-lg text-white">
+      <option value="bubble" class="text-gray-700">Bubble Sort</option>
+      <option value="selection" class="text-gray-700">Selection Sort</option>
+      <option value="insertion" class="text-gray-700">Insertion Sort</option>
+      <option value="merge" class="text-gray-700">Merge Sort</option>
+      <option value="quick" class="text-gray-700">Quick Sort</option>
+    </select>
+
+    <button id="generateBtn" class="px-6 py-2 text-white rounded-lg shadow-lg hover:shadow-purple-500/50">
+      Generate Array
+    </button>
+  </div>
+
+  <!-- Sort Buttons -->
+  <div class="flex flex-wrap justify-center gap-6 mb-6 w-full max-w-4xl">
+    <button id="sortAscBtn" class="px-6 py-2 rounded-lg shadow-lg bg-green-500 hover:bg-green-600 text-white">
+      Sort Increasing
+    </button>
+    <button id="sortDescBtn" class="px-6 py-2 rounded-lg shadow-lg bg-red-500 hover:bg-red-600 text-white">
+      Sort Decreasing
+    </button>
+  </div>
+
+  <!-- Visualizer -->
+  <div id="visualizer" class="flex items-end justify-center gap-2 w-full max-w-5xl h-96 rounded-xl p-4 bg-gray-900 pb-10"></div>
+
+  <script>
+    const visualizer = document.getElementById("visualizer");
+    const arrayInput = document.getElementById("arrayInput");
+    const generateBtn = document.getElementById("generateBtn");
+    const sortAscBtn = document.getElementById("sortAscBtn");
+    const sortDescBtn = document.getElementById("sortDescBtn");
+    const algorithmSelect = document.getElementById("algorithm");
+
+    let array = [40, 13, 20, 8, 10];
+
+    function renderArray(arr, highlight = []) {
+      visualizer.innerHTML = "";
+      const maxVal = Math.max(...arr);
+      arr.forEach((val, i) => {
+        const barHeight = (val / maxVal) * 90;
+        const bar = document.createElement("div");
+        bar.className = bar w-10 relative flex flex-col items-center justify-end ${highlight.includes(i) ? 'highlight' : ''};
+        bar.style.height = ${barHeight}%;
+        bar.innerHTML = `
+          <span class="absolute -top-6 text-sm text-white font-semibold">${val}</span>
+          <span class="absolute -bottom-6 text-xs text-gray-400">${i}</span>
+        `;
+        visualizer.appendChild(bar);
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    // ---------- Sorting Algorithms ----------
+    async function bubbleSort(arr, order) {
+      const n = arr.length;
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+          renderArray(arr, [j, j + 1]);
+          await sleep(200);
+          if ((order === 'asc' && arr[j] > arr[j + 1]) || (order === 'desc' && arr[j] < arr[j + 1])) {
+            [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+          }
+        }
+      }
+      renderArray(arr);
+    }
+
+    async function selectionSort(arr, order) {
+      const n = arr.length;
+      for (let i = 0; i < n - 1; i++) {
+        let minIdx = i;
+        for (let j = i + 1; j < n; j++) {
+          renderArray(arr, [minIdx, j]);
+          await sleep(200);
+          if ((order === 'asc' && arr[j] < arr[minIdx]) || (order === 'desc' && arr[j] > arr[minIdx])) {
+            minIdx = j;
+          }
+        }
+        [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+      }
+      renderArray(arr);
+    }
+
+    async function insertionSort(arr, order) {
+      for (let i = 1; i < arr.length; i++) {
+        let key = arr[i];
+        let j = i - 1;
+        while (j >= 0 && ((order === 'asc' && arr[j] > key) || (order === 'desc' && arr[j] < key))) {
+          arr[j + 1] = arr[j];
+          j--;
+          renderArray(arr, [j + 1, i]);
+          await sleep(200);
+        }
+        arr[j + 1] = key;
+      }
+      renderArray(arr);
+    }
+
+    // ---------- Merge Sort ----------
+    async function mergeSort(arr, l = 0, r = arr.length - 1, order) {
+      if (l >= r) return;
+      const m = Math.floor((l + r) / 2);
+      await mergeSort(arr, l, m, order);
+      await mergeSort(arr, m + 1, r, order);
+      await merge(arr, l, m, r, order);
+    }
+
+    async function merge(arr, l, m, r, order) {
+      const left = arr.slice(l, m + 1);
+      const right = arr.slice(m + 1, r + 1);
+      let i = 0, j = 0, k = l;
+      while (i < left.length && j < right.length) {
+        renderArray(arr, [k]);
+        await sleep(150);
+        if ((order === 'asc' && left[i] <= right[j]) || (order === 'desc' && left[i] >= right[j])) {
+          arr[k++] = left[i++];
+        } else {
+          arr[k++] = right[j++];
+        }
+      }
+      while (i < left.length) arr[k++] = left[i++];
+      while (j < right.length) arr[k++] = right[j++];
+      renderArray(arr);
+      await sleep(200);
+    }
+
+    // ---------- Quick Sort ----------
+    async function quickSort(arr, low = 0, high = arr.length - 1, order) {
+      if (low < high) {
+        const pi = await partition(arr, low, high, order);
+        await quickSort(arr, low, pi - 1, order);
+        await quickSort(arr, pi + 1, high, order);
+      }
+    }
+
+    async function partition(arr, low, high, order) {
+      const pivot = arr[high];
+      let i = low - 1;
+      for (let j = low; j < high; j++) {
+        renderArray(arr, [j, high]);
+        await sleep(200);
+        if ((order === 'asc' && arr[j] < pivot) || (order === 'desc' && arr[j] > pivot)) {
+          i++;
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+      }
+      [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+      renderArray(arr, [i + 1]);
+      await sleep(200);
+      return i + 1;
+    }
+
+    // ---------- Sort Controller ----------
+    async function sortArray(order) {
+      const arrCopy = [...array];
+      const algorithm = algorithmSelect.value;
+      if (algorithm === 'bubble') await bubbleSort(arrCopy, order);
+      else if (algorithm === 'selection') await selectionSort(arrCopy, order);
+      else if (algorithm === 'insertion') await insertionSort(arrCopy, order);
+      else if (algorithm === 'merge') await mergeSort(arrCopy, 0, arrCopy.length - 1, order);
+      else if (algorithm === 'quick') await quickSort(arrCopy, 0, arrCopy.length - 1, order);
+      renderArray(arrCopy);
+    }
+
+    generateBtn.addEventListener('click', () => {
+      const input = arrayInput.value.trim();
+      array = input ? input.split(',').map(Number) : [40, 13, 20, 8, 10];
+      renderArray(array);
+    });
+
+    sortAscBtn.addEventListener('click', () => sortArray('asc'));
+    sortDescBtn.addEventListener('click', () => sortArray('desc'));
+
+    renderArray(array);
+  </script>
+</body>
+</html>
